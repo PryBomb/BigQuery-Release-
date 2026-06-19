@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer & Share</title>
+    <meta name="description" content="Browse, search, and share the latest Google Cloud BigQuery release notes. Instantly tweet updates with customizable tweet templates.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Main Style -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="dark-theme">
+    <div class="glow-bg"></div>
+
+    <header class="app-header">
+        <div class="header-container">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                    <i class="fa-solid fa-sparkles logo-sparkle"></i>
+                </div>
+                <div>
+                    <h1>BigQuery Release Notes</h1>
+                    <p class="subtitle">Stay updated with Google Cloud BigQuery changes</p>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="refresh-btn" class="btn btn-primary" title="Refresh Release Notes">
+                    <i class="fa-solid fa-rotate-right" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <!-- Stats Dashboard -->
+        <section class="stats-section" aria-label="Statistics Dashboard">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon feature-icon"><i class="fa-solid fa-star"></i></div>
+                    <div class="stat-details">
+                        <span class="stat-label">Features</span>
+                        <span class="stat-val" id="stat-features">0</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon breaking-icon"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                    <div class="stat-details">
+                        <span class="stat-label">Breaking Changes</span>
+                        <span class="stat-val" id="stat-breaking">0</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon announcement-icon"><i class="fa-solid fa-bullhorn"></i></div>
+                    <div class="stat-details">
+                        <span class="stat-label">Announcements</span>
+                        <span class="stat-val" id="stat-announcements">0</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon issue-icon"><i class="fa-solid fa-circle-xmark"></i></div>
+                    <div class="stat-details">
+                        <span class="stat-label">Issues & Changes</span>
+                        <span class="stat-val" id="stat-issues">0</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filters Section -->
+        <section class="filters-section" aria-label="Filters and Search">
+            <div class="search-bar">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes (e.g. Gemini, external tables, UDFs)..." autocomplete="off">
+                <button id="clear-search-btn" class="clear-btn" style="display: none;" title="Clear search">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="filter-pills-container">
+                <span class="filter-label">Filter by type:</span>
+                <div class="filter-pills" id="type-filters">
+                    <button class="filter-pill active" data-type="all">All Updates</button>
+                    <button class="filter-pill" data-type="Feature">Features</button>
+                    <button class="filter-pill" data-type="Breaking">Breaking</button>
+                    <button class="filter-pill" data-type="Announcement">Announcements</button>
+                    <button class="filter-pill" data-type="Issue">Issues</button>
+                    <button class="filter-pill" data-type="Change">Changes</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Release Notes Feed -->
+        <section class="feed-section" aria-label="Release Notes List">
+            <div class="feed-header">
+                <h2 id="feed-title">All Release Updates</h2>
+                <span class="results-count" id="results-count">Showing 0 updates</span>
+            </div>
+
+            <!-- Loader -->
+            <div id="feed-loader" class="loader-container" style="display: none;">
+                <div class="spinner"></div>
+                <p>Fetching latest release notes...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-container" class="error-container" style="display: none;">
+                <i class="fa-solid fa-triangle-exclamation error-icon"></i>
+                <h3>Unable to load release notes</h3>
+                <p id="error-message">Something went wrong while fetching the data.</p>
+                <button id="retry-btn" class="btn btn-secondary">
+                    <i class="fa-solid fa-rotate-right"></i> Try Again
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-container" class="empty-container" style="display: none;">
+                <i class="fa-solid fa-folder-open empty-icon"></i>
+                <h3>No release notes match your search</h3>
+                <p>Try adjusting your keywords or filters.</p>
+            </div>
+
+            <!-- Release Notes List Container -->
+            <div id="notes-container" class="notes-container"></div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <div class="footer-container">
+            <p>&copy; 2026 BigQuery Release Notes Hub. Data parsed from Google Cloud Release Feed.</p>
+            <p class="footer-meta">Auto-syncing active | Powered by Python Flask & Vanilla CSS/JS</p>
+        </div>
+    </footer>
+
+    <!-- Tweet Composer Modal -->
+    <div id="tweet-modal" class="modal-overlay" aria-hidden="true" role="dialog">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div class="modal-title-area">
+                    <i class="fa-brands fa-x-twitter modal-logo"></i>
+                    <h2>Compose Tweet</h2>
+                </div>
+                <button id="close-modal-btn" class="close-modal-btn" aria-label="Close modal">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="tweet-card-preview">
+                    <div class="tweet-preview-header">
+                        <div class="tweet-avatar">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <div class="tweet-user-info">
+                            <span class="tweet-display-name">BigQuery Updates</span>
+                            <span class="tweet-username">@bq_release</span>
+                        </div>
+                    </div>
+                    
+                    <div class="tweet-composer-area">
+                        <textarea id="tweet-textarea" rows="6" maxlength="500" placeholder="What's happening?"></textarea>
+                    </div>
+
+                    <div class="tweet-progress-area">
+                        <span id="char-counter" class="char-counter">0 / 280</span>
+                        <div class="progress-ring-container">
+                            <svg class="progress-ring" width="24" height="24">
+                                <circle class="progress-ring-bg" stroke="#2f3336" stroke-width="2" fill="transparent" r="10" cx="12" cy="12"/>
+                                <circle id="progress-circle" class="progress-ring-fill" stroke="#1d9bf0" stroke-width="2.5" fill="transparent" r="10" cx="12" cy="12"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hashtag-section">
+                    <span class="section-label">Quick Hashtags:</span>
+                    <div class="hashtag-toggles" id="hashtag-toggles">
+                        <button class="tag-toggle-btn active" data-tag="#BigQuery">#BigQuery</button>
+                        <button class="tag-toggle-btn active" data-tag="#GoogleCloud">#GoogleCloud</button>
+                        <button class="tag-toggle-btn" data-tag="#GCP">#GCP</button>
+                        <button class="tag-toggle-btn" data-tag="#DataEngineering">#DataEngineering</button>
+                        <button class="tag-toggle-btn" data-tag="#Gemini">#Gemini</button>
+                    </div>
+                </div>
+
+                <div class="template-section">
+                    <span class="section-label">Tweet Style Template:</span>
+                    <div class="template-choices" id="template-choices">
+                        <button class="template-choice-btn active" data-template="standard">Standard News 📢</button>
+                        <button class="template-choice-btn" data-template="tech-lead">Tech Enthusiast 🚀</button>
+                        <button class="template-choice-btn" data-template="minimalist">Minimalist 🌐</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button id="copy-tweet-btn" class="btn btn-secondary btn-icon-only" title="Copy tweet content">
+                    <i class="fa-regular fa-copy"></i> Copy Text
+                </button>
+                <div class="footer-actions-right">
+                    <button id="cancel-tweet-btn" class="btn btn-text">Cancel</button>
+                    <button id="publish-tweet-btn" class="btn btn-primary">
+                        <i class="fa-brands fa-x-twitter"></i> Post to X
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application Script -->
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
